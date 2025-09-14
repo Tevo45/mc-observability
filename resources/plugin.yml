@@ -1,0 +1,8 @@
+# Could we generate this from the Leiningen project?
+name: Observability
+version: 1.0.0
+main: net.riajuu.observability.ObservabilityPlugin
+description: Expose useful monitoring information from your Minecraft server
+author: Tevo
+website: https://sr.ht/~tevo/mc-observability
+api-version: "1.12.2"
