@@ -1,0 +1,76 @@
+#+OPTIONS: html-postamble:nil html-preamble:nil html-style:nil html5-fancy:t num:nil
+#+HTML_DOCTYPE: html5
+#+TITLE: Minecraft Observability
+
+* Summary
+A PaperMC plugin that exports useful server metrics to {Prometheus, MQTT, stdout}. In principle, it was written to monitor the performance of our [[https://discourse.lhc.net.br/t/servidor-de-minecraft-rodando-em-uma-tv-box/1191][local hackerspace's Minecraft Server]], but that has yet to be put into practice. It currently exposes:
+- Average (last 1m) server TPS
+- # of online players
+- # of loaded worlds
+- # of loaded chunks
+- # of loaded entities
+- # of loaded tile entities
+- JVM statistics (memory usage, GC timings, etc)
+
+* Configuration
+On first execution, the plugin should save to disk a configuration file in EDN format with contents similar to the following:
+#+begin_src clojure
+  {:publishers [{:kind :log}]
+   :refresh-rate 20}
+#+end_src
+
+=:refresh-rate= is the delay, in ticks, between each report (under normal circunstances, a Minecraft server should run at around 20 ticks per second). =:publishers= is a list of maps specifying where to write reports to. Each publisher map contains a =:kind= specifying which kind of publisher this refers to, together with a set of publisher-specific parameter keys. Valid publishers include:
+
+** =:log=
+#+begin_src clojure
+  {:kind :log}
+#+end_src
+
+Logs the raw data to the Minecraft server console. It has no configurable options.
+
+** =:prometheus=
+#+begin_src clojure
+  {:kind :prometheus
+   :port 1337}
+#+end_src
+
+Listens for HTTP connections on TCP =:port=, exposing metrics under =/metrics= in a Prometheus-compatible format.
+
+** =:mqtt=
+#+begin_src clojure
+  {:kind :mqtt
+   :broker "tcp://localhost:1883"
+   :topic "minecraft"
+   :username "alyssa.phacker" :password "p4ssw0rd1337"}
+#+end_src
+
+Connects to =:broker= through the MQTT protocol using =:username= and =:password=, publishing performance data to =:topic= in JSON format. A report looks roughly like this (pretty-printed for readability):
+#+begin_src js-json
+  {
+    "server": {
+      "worlds": 3,
+      "chunks": 768,
+      "entities": 115,
+      "tile-entities": 23,
+      "players": 0,
+      "tps": 20.000039777412447
+    },
+    "runtime": {
+      "total-memory": 718798848,
+      "free-memory": 431981560,
+      "max-memory": 7471628288
+    }
+  }
+#+end_src
+
+* Building
+=mc-observability= is written in Clojure, targetting PaperMC 1.12.2. To build, install [[https://leiningen.org/][Leiningen]] and an appropriate JDK (8 or newer), then run =lein uberjar=. Copy =target/observability-*-standalone.jar= to your server's =plugins= folder.
+
+There is no prebuilt binary available (yet).
+
+* License
+=mc-observability= is licensed under MIT, see LICENSE on the root of this repository for more details.
+
+* TODO
+- [ ] Elaborate
+- [ ] Think of a better name
